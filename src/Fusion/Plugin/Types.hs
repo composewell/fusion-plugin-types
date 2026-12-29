@@ -41,7 +41,15 @@ module Fusion.Plugin.Types
   -- even for a type in a @Forbid...@ list.
   , InspectPatternMatches(..)
   , InspectConstructions(..)
+
+  -- *** Function Names in Permit Lists
+  -- $permitFunctions
+
   , InspectTypeClasses(..)
+
+  -- *** Hits that Do Not Have a Runtime Cost
+  -- $zeroCost
+
   , MaxCoreSize(..)
 
   -- ** Debugging Annotations
@@ -126,9 +134,9 @@ data NoFuse = NoFuse
 
 -- NOTE: Unboxed types are ignored by these inspection annotations by default.
 -- The @inspect-unboxed@ plugin option turns on their inclusion module-wide,
--- which is usually sufficient. If in future per-binding control is wanted
--- instead, the names could take a @#@ suffix, for example
--- "PermitConstructions#".
+-- which is usually sufficient. For per-binding control, see the idea of an
+-- InspectOptions annotation in design/inspection-annotations.md of the
+-- fusion-plugin repository.
 
 -- | A GHC annotation attached to a specific top level binding (via an @ANN@
 -- pragma on the binding, not on a type) that requests a fusion report for the
@@ -138,8 +146,8 @@ data NoFuse = NoFuse
 -- The names must be /type/ names (double quote, e.g. @''Int@), not data
 -- constructor names (single quote, e.g. @'I#@). Occurrences are matched by
 -- their type constructor, so to exclude boxed @Int@s from a report write
--- @''Int@, not @'I#@. Passing a data constructor such as @'I#@ silently
--- matches nothing, even though the report may /display/ the constructor name.
+-- @''Int@, not @'I#@. A data constructor name in a @Permit...@ list is a
+-- compile error. In a @Forbid...@ list it matches nothing.
 --
 -- @
 -- {-\# ANN function1 (ForbidPatternMatches [''Maybe]) #-}
@@ -195,6 +203,45 @@ data InspectConstructions
     -- ^ Allowlist: names explicitly mentioned here are always allowed in
     -- constructing positions in the binding.
     deriving (Eq, Data)
+
+-- $permitFunctions
+--
+-- A @Permit...@ list of 'InspectPatternMatches' or 'InspectConstructions' can
+-- also name a function, with a single quote:
+--
+-- @
+-- {-\# ANN function4 (PermitConstructions [''FlattenState, 'hGetBuf]) #-}
+-- @
+--
+-- A call to a function that is not inlined boxes its arguments, and the
+-- caller matches on its boxed result. A function name in the list is useful
+-- when it is known that, for some reason, the compiler does not inline or
+-- fuse the calls to that function. A function in the list allows the
+-- constructions passed to the function and the matches on its result. Other
+-- occurrences of the same types in the binding are still reported. A type
+-- annotated with 'Fuse' is still reported at a permitted call. The report
+-- lists the hits at the calls to each function separately, and a permitted
+-- function without any hit at its calls is reported as a redundant entry.
+-- Only top-level and imported functions can be named.
+--
+-- $zeroCost
+--
+-- With a @Permit...@ list, the hits that do not have a runtime cost are not
+-- reported, so they need not be added to the list:
+--
+-- * all the hits in cold code, including the type classes of an
+--   'InspectTypeClasses' list. /Cold code/ is code that ends by stopping the
+--   program or by throwing an exception, and that is not inside a loop, a
+--   lambda or a call argument. An example is an 'error' call with its
+--   message and its call stack;
+--
+-- * the constructions of constructors without fields, such as 'True' or
+--   'Nothing', which GHC does not allocate;
+--
+-- * the @UnsafeEquality@ matches that @unsafeCoerce@ leaves.
+--
+-- A type annotated with 'Fuse', and all the types of a @Forbid...@ list, are
+-- reported in any of these positions.
 
 -- | A GHC annotation attached to a specific top level binding (via an @ANN@
 -- pragma on the binding) that checks for the presence or absence of type
