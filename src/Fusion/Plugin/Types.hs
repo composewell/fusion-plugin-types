@@ -32,10 +32,13 @@ module Fusion.Plugin.Types
   , NoFuse(..)
 
   -- ** Inspection Annotations
-  -- | Annotations to find fusion violations. Two simple rules hold regardless
-  -- of any other conditions: a type explicitly listed in a @Forbid...@
-  -- annotation is always forbidden; a type explicitly listed in a @Permit...@
-  -- annotation is always allowed.
+  -- | Annotations to find fusion violations. Two rules hold regardless of
+  -- the other conditions: a type listed in a @Forbid...@ annotation is
+  -- always forbidden, and a type listed in a @Permit...@ annotation is
+  -- always allowed. However, the pattern matches on the arguments of the
+  -- annotated function and the constructions of its result are not
+  -- reported unless the @inspect-boundaries@ plugin option is specified,
+  -- even for a type in a @Forbid...@ list.
   , InspectPatternMatches(..)
   , InspectConstructions(..)
   , InspectTypeClasses(..)
@@ -142,11 +145,21 @@ data NoFuse = NoFuse
 -- {-\# ANN function1 (ForbidPatternMatches [''Maybe]) #-}
 -- {-\# ANN function3 (PermitPatternMatches [''Int, ''IO]) #-}
 -- @
+--
+-- The arguments of the annotated function are /boundary/ values, which
+-- means that the function receives them from its caller. A pattern match
+-- on an argument is unavoidable, therefore it is not reported unless the
+-- @inspect-boundaries@ plugin option is specified, even for a type in a
+-- @Forbid...@ list or a type annotated with 'Fuse'. Only the arguments of
+-- the function itself and of its @$w@ worker are boundary values. If the
+-- function is recursive, its arguments are loop state, and the matches on
+-- them are reported. The matches on the arguments of nested lambdas, join
+-- points and specializations are also reported.
 data InspectPatternMatches
     = ForbidPatternMatches [Name]
     -- ^ Blocklist: names explicitly listed here are not allowed to occur in
     -- scrutinizing or deconstructing (pattern-match, i.e. @case@) position in
-    -- the binding. When the @forbid-fused@ plugin option is enabled, types
+    -- the binding. When the @inspect-fused@ plugin option is enabled, types
     -- annotated with 'Fuse' are implictly added to this list.
     | PermitPatternMatches [Name]
     -- ^ Allowlist: names explicitly mentioned here are always allowed in
@@ -164,11 +177,19 @@ data InspectPatternMatches
 -- {-\# ANN function1 (ForbidConstructions [''Maybe]) #-}
 -- {-\# ANN function3 (PermitConstructions [''Int, ''IO]) #-}
 -- @
+--
+-- The result of the annotated function is a /boundary/ value, which means
+-- that the function returns it to its caller. The construction of the
+-- result is unavoidable, therefore it is not reported unless the
+-- @inspect-boundaries@ plugin option is specified, even for a type in a
+-- @Forbid...@ list or a type annotated with 'Fuse'. A construction that
+-- the binding itself uses is still reported, for example one passed to a
+-- call or a join point, bound by a @let@, or built inside a nested lambda.
 data InspectConstructions
     = ForbidConstructions [Name]
     -- ^ Blocklist: names explicitly listed here are not allowed to occur in
     -- constructing (usually leading to allocations) position in the binding.
-    -- When the @forbid-fused@ plugin option is enabled, types annotated with
+    -- When the @inspect-fused@ plugin option is enabled, types annotated with
     -- 'Fuse' are implictly added to this list.
     | PermitConstructions [Name]
     -- ^ Allowlist: names explicitly mentioned here are always allowed in
