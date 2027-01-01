@@ -40,10 +40,8 @@ module Fusion.Plugin.Types
   -- even for a type in a @Forbid...@ list.
   , InspectPatternMatches(..)
   , InspectConstructions(..)
+  , PermitCalls(..)
   , InspectTypeClasses(..)
-
-  -- ** Function Names in Permit Lists
-  -- $permitFunctions
 
   -- ** Occurrences that Do Not Have a Runtime Cost
   -- $zeroCost
@@ -124,17 +122,17 @@ data ModifyFuse
 -- types /pattern-matched/ (scrutinized, i.e. deconstructed in a @case@) in
 -- that binding.
 --
--- The list names types, with a double quote, such as @''Int@. A
--- @Permit...@ list can also name functions, which the section "Function
--- Names in Permit Lists" describes. A type name matches the occurrences of
--- its type constructor. For example, @''Int@ matches the boxed @Int@s,
--- even though the report may show them by their data constructor @I#@. A
--- data family matches the constructors of all of its instances.
+-- The list names types, with a double quote, such as @''Int@. The
+-- functions whose calls are permitted are listed in a 'PermitCalls'
+-- annotation. A type name matches the occurrences of its type constructor.
+-- For example, @''Int@ matches the boxed @Int@s, even though the report may
+-- show them by their data constructor @I#@. A data family matches the
+-- constructors of all of its instances.
 --
 -- A name that would not match anything is a compile error:
 --
 -- * a data constructor name, such as @'I#@;
--- * a function name in a @Forbid...@ list;
+-- * a function name, which belongs in a 'PermitCalls' annotation;
 -- * a type synonym or a type family, such as @''String@; list the type that
 --   it stands for, such as @''[]@;
 -- * a newtype in a list of constructions;
@@ -197,27 +195,32 @@ data InspectConstructions
     -- constructing positions in the binding.
     deriving (Eq, Data)
 
--- $permitFunctions
---
--- A @Permit...@ list of 'InspectPatternMatches' or 'InspectConstructions' can
--- also name a function, with a single quote:
+-- | A GHC annotation attached to a specific top level binding (via an @ANN@
+-- pragma on the binding) that permits the occurrences at the calls to the
+-- listed functions. The names are function names, with a single quote:
 --
 -- @
--- {-\# ANN function4 (PermitConstructions [''FlattenState, 'hGetBuf]) #-}
+-- {-\# ANN function4 (PermitConstructions [''FlattenState]) #-}
+-- {-\# ANN function4 (PermitCalls ['hGetBuf]) #-}
 -- @
 --
 -- A call to a function that is not inlined boxes its arguments, and the
 -- caller matches on its boxed result. A function name in the list is useful
 -- when it is known that, for some reason, the compiler does not inline or
--- fuse the calls to that function. A function in the list allows the
--- constructions passed to the function and the matches on its result. Other
--- occurrences of the same types in the binding are still reported. A type
--- annotated with 'Fuse' is still reported at a permitted call. The report
--- lists the occurrences at the calls to each function separately, and a
--- permitted function without any occurrence at its calls is reported as a
--- redundant entry.
--- Only top-level and imported functions can be named.
+-- fuse the calls to that function. The annotation permits the constructions
+-- passed to the function and the matches on its result. It applies to the
+-- @PermitPatternMatches@ and @PermitConstructions@ annotations of the
+-- binding, and the binding must have at least one of them. Other occurrences
+-- of the same types in the binding are still reported. A type annotated with
+-- 'Fuse' is still reported at a permitted call. The report lists the
+-- occurrences at the calls to each function separately, and a function
+-- without any occurrence at its calls is reported as a redundant entry.
 --
+-- Only top-level and imported functions can be named. A data constructor
+-- name, a type name or an empty list is a compile error.
+newtype PermitCalls = PermitCalls [Name]
+    deriving (Eq, Data)
+
 -- $zeroCost
 --
 -- With a @Permit...@ list, the occurrences that do not have a runtime cost

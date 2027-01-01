@@ -12,6 +12,8 @@ Type Inspection annotations:
   within a binding.
 * Add `InspectTypeClasses` annotations for type class dictionary inspection
   within a binding.
+* Add `PermitCalls` annotation for permitting the pattern matches and the
+  constructions at the calls to functions that are not inlined.
 
 Core Inspection annotations:
 * Add `MaxCoreSize` annotation to report if core size of a binding
