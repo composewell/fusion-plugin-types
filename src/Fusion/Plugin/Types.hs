@@ -49,7 +49,7 @@ module Fusion.Plugin.Types
   -- *** Function Names in Permit Lists
   -- $permitFunctions
 
-  -- *** Hits that Do Not Have a Runtime Cost
+  -- *** Occurrences that Do Not Have a Runtime Cost
   -- $zeroCost
 
   -- *** Core Size
@@ -217,16 +217,17 @@ data InspectConstructions
 -- constructions passed to the function and the matches on its result. Other
 -- occurrences of the same types in the binding are still reported. A type
 -- annotated with 'Fuse' is still reported at a permitted call. The report
--- lists the hits at the calls to each function separately, and a permitted
--- function without any hit at its calls is reported as a redundant entry.
+-- lists the occurrences at the calls to each function separately, and a
+-- permitted function without any occurrence at its calls is reported as a
+-- redundant entry.
 -- Only top-level and imported functions can be named.
 --
 -- $zeroCost
 --
--- With a @Permit...@ list, the hits that do not have a runtime cost are not
--- reported, so they need not be added to the list:
+-- With a @Permit...@ list, the occurrences that do not have a runtime cost
+-- are not reported, so they need not be added to the list:
 --
--- * all the hits in cold code, including the type classes of an
+-- * all the occurrences in cold code, including the type classes of an
 --   'InspectTypeClasses' list. /Cold code/ is code that ends by stopping the
 --   program or by throwing an exception, and that is not inside a loop, a
 --   lambda or a call argument. An example is an 'error' call with its
