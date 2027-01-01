@@ -143,11 +143,24 @@ data NoFuse = NoFuse
 -- types /pattern-matched/ (scrutinized, i.e. deconstructed in a @case@) in
 -- that binding.
 --
--- The names must be /type/ names (double quote, e.g. @''Int@), not data
--- constructor names (single quote, e.g. @'I#@). Occurrences are matched by
--- their type constructor, so to exclude boxed @Int@s from a report write
--- @''Int@, not @'I#@. A data constructor name in a @Permit...@ list is a
--- compile error. In a @Forbid...@ list it matches nothing.
+-- The list names types, with a double quote, such as @''Int@. A
+-- @Permit...@ list can also name functions, which the section "Function
+-- Names in Permit Lists" describes. A type name matches the occurrences of
+-- its type constructor. For example, @''Int@ matches the boxed @Int@s,
+-- even though the report may show them by their data constructor @I#@. A
+-- data family matches the constructors of all of its instances.
+--
+-- A name that would not match anything is a compile error:
+--
+-- * a data constructor name, such as @'I#@;
+-- * a function name in a @Forbid...@ list;
+-- * a type synonym or a type family, such as @''String@; list the type that
+--   it stands for, such as @''[]@;
+-- * a newtype in a list of constructions;
+-- * an unboxed type without the @inspect-unboxed@ plugin option.
+--
+-- These annotations belong on top-level bindings, so an inspection
+-- annotation on the module or on a type is also a compile error.
 --
 -- @
 -- {-\# ANN function1 (ForbidPatternMatches [''Maybe]) #-}
@@ -178,8 +191,7 @@ data InspectPatternMatches
 -- pragma on the binding, not on a type) that requests a fusion report for the
 -- types /constructed/ (allocated, i.e. built up) in that binding.
 --
--- The same name rules as 'InspectPatternMatches' apply: use /type/ names
--- (double quote, e.g. @''Int@), not data constructor names.
+-- The names in the list follow the rules of 'InspectPatternMatches'.
 --
 -- @
 -- {-\# ANN function1 (ForbidConstructions [''Maybe]) #-}
@@ -249,7 +261,9 @@ data InspectConstructions
 -- as a dictionary argument; a class that makes it to the Core is usually a
 -- symptom of a dictionary that failed to specialize.
 --
--- The names must be /class/ names (double quote, e.g. @''Num@).
+-- The names must be /class/ names (double quote, e.g. @''Num@). A data
+-- constructor name, a function name or a type that is not a class is a
+-- compile error.
 --
 -- @
 -- {-\# ANN function1 (ForbidTypeClasses [''Num]) #-}
