@@ -6,35 +6,31 @@
 -- Maintainer  : pranaysashank@composewell.com
 -- Stability   : experimental
 -- Portability : GHC
+--
+-- Annotations for the fusion-plugin compiler plugin, to be used with the GHC
+-- @ANN@ pragma. 'Fuse' goes on a data type, and all the other annotations go
+-- on a top level binding.
+--
+-- Type references are Template Haskell 'Name's (e.g. @''Step@), not plain
+-- strings, to allow compile time checking of the names.
+--
+-- At most one annotation of each type is allowed per binding (attaching more
+-- than one of the same type is a compile error). Annotations of different
+-- types may be combined -- e.g. a binding may use both an
+-- 'InspectPatternMatches' and an 'InspectConstructions' annotation to inspect
+-- both positions at once.
 
 {-# LANGUAGE DeriveDataTypeable #-}
 
 module Fusion.Plugin.Types
   (
-  -- * Annotations for Types
-  -- | These annotations are used with the GHC @ANN type@ pragma on a data
-  -- type.
+  -- * Making Types Fusible
     Fuse(..)
 
-  -- * Annotations for Bindings
-  -- | These annotations are used with the GHC @ANN@ pragma on a top level
-  -- binding.
-  --
-  -- Type references are Template Haskell 'Name's (e.g. @''Step@), not plain
-  -- strings, to allow compile time checking of the names.
-  --
-  -- At most one annotation of each type is allowed per binding (attaching more
-  -- than one of the same type is a compile error). Annotations of different
-  -- types may be combined -- e.g. a binding may use both an
-  -- 'InspectPatternMatches' and an 'InspectConstructions' annotation to inspect
-  -- both positions at once.
-
-  -- ** Fusion Annotations
-  -- | An annotation to change which types drive the forced inlining for
-  -- fusion within a binding.
+  -- * Controlling Fusion inside Bindings
   , ModifyFuse(..)
 
-  -- ** Inspection Annotations
+  -- * Verifying Fusion inside Bindings
   -- | Annotations to find fusion violations. Two rules hold regardless of
   -- the other conditions: a type listed in a @Forbid...@ annotation is
   -- always forbidden, and a type listed in a @Permit...@ annotation is
@@ -46,16 +42,16 @@ module Fusion.Plugin.Types
   , InspectConstructions(..)
   , InspectTypeClasses(..)
 
-  -- *** Function Names in Permit Lists
+  -- ** Function Names in Permit Lists
   -- $permitFunctions
 
-  -- *** Occurrences that Do Not Have a Runtime Cost
+  -- ** Occurrences that Do Not Have a Runtime Cost
   -- $zeroCost
 
-  -- *** Core Size
+  -- ** Core Size
   , MaxCoreSize(..)
 
-  -- ** Debugging Annotations
+  -- * Debugging Fusion
   , DumpCore(..)
   , DumpCorePasses(..)
   )
