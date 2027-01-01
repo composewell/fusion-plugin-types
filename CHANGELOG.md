@@ -1,12 +1,10 @@
 ## 0.1.1
 
 Fusion annotations:
-* Add `FuseTypes` annotation for making types locally fusible within a
-  specific binding.
-* Add `NoFuse` annotation for disabling any `Fuse` data type annotation
-  inside a binding.
-* Add `NoFuseTypes` annotation for disabling `Fuse` annotation for specific
-  types within a binding.
+* Add `ModifyFuse` annotation for changing the fusible types within a
+  specific binding: add types to the `Fuse` types of the module (`AddFuse`),
+  remove types from them (`IgnoreFuse`), or list all the fusible types
+  (`FuseOnly`).
 
 Type Inspection annotations:
 * Add `InspectPatternMatches` and `InspectAllocations` annotations for

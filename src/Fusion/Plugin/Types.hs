@@ -27,9 +27,7 @@ module Fusion.Plugin.Types
   -- ** Fusion Annotations
   -- | Annotations to force inlining for fusion.
     Fuse(..)
-  , FuseTypes(..)
-  , NoFuseTypes(..)
-  , NoFuse(..)
+  , ModifyFuse(..)
 
   -- ** Inspection Annotations
   -- | Annotations to find fusion violations. Two rules hold regardless of
@@ -83,53 +81,35 @@ data Fuse = Fuse
     deriving (Eq, Data)
 
 -- | A GHC annotation attached to a specific top level binding (via an @ANN@
--- pragma on the binding, not on a type) that makes each of the listed types
--- behave as if it were annotated with 'Fuse', but /only/ for the purpose of
--- inlining within that one binding -- not anywhere else in the module.
+-- pragma on the binding, not on a type) that changes which types the plugin
+-- treats as annotated with 'Fuse', but /only/ for the purpose of inlining
+-- within that binding and the bindings nested in it. Fusion of the types
+-- everywhere else in the module is unaffected.
 --
--- This is the per-binding counterpart of 'Fuse'. Whereas @{-\# ANN type Step
--- Fuse #-}@ marks @Step@ as fusible everywhere it is used, @{-\# ANN myFunc
--- (FuseTypes [''Step]) #-}@ marks @Step@ (and any other listed types) as
--- fusible only while inlining inside @myFunc@. This is useful when a type
--- should drive fusion in one function but should not force inlining wherever
--- else it happens to be used.
---
--- @
--- {-\# ANN myFunc (FuseTypes [''Step, ''Maybe]) #-}
--- @
-newtype FuseTypes = FuseTypes [Name]
-    deriving (Eq, Data)
-
--- | A GHC annotation attached to a specific top level binding (via an @ANN@
--- pragma on the binding, not on a type) that makes each of the listed types
--- behave as if it were /not/ annotated with 'Fuse', but /only/ for the purpose
--- of inlining within that one binding -- not anywhere else in the module. This
--- is applicable for any nested bindings within the scope of that binding.
---
--- This is the local override of 'Fuse' (and of 'FuseTypes'). Whereas @{-\# ANN
--- type Step Fuse #-}@ marks @Step@ as fusible everywhere it is used, @{-\# ANN
--- myFunc (NoFuseTypes [''Step]) #-}@ suppresses that fusion for @Step@ (and any
--- other listed types) while inlining inside @myFunc@, disabling the forced
--- inlining those types would otherwise drive there. Fusion of those types
--- everywhere else in the module is unaffected. This is useful when a type
--- should drive fusion in general but should not force inlining inside one
--- particular function.
+-- 'AddFuse' adds types to the 'Fuse' types of the module, and 'IgnoreFuse'
+-- removes types from them. However, 'FuseOnly' does not use the 'Fuse'
+-- types of the module, but lists all the types that drive fusion inside the
+-- binding. In this way, 'FuseOnly' relates to 'IgnoreFuse' as a
+-- @Permit...@ list relates to a @Forbid...@ list of the inspection
+-- annotations.
 --
 -- @
--- {-\# ANN myFunc (NoFuseTypes [''Step]) #-}
+-- {-\# ANN f (AddFuse [''Local]) #-}
+-- {-\# ANN g (IgnoreFuse [''Step]) #-}
+-- {-\# ANN h (FuseOnly [''Local]) #-}
+-- {-\# ANN k (FuseOnly []) #-}  -- no type drives fusion inside k
 -- @
-newtype NoFuseTypes = NoFuseTypes [Name]
-    deriving (Eq, Data)
-
--- | A GHC annotation attached to a specific top level binding (via an @ANN@
--- pragma on the binding, not on a type) that disables forced inlining of that
--- binding and any nested bindings within the scope of that binding altogether,
--- regardless of which types are involved.
 --
--- @
--- {-\# ANN myFunc NoFuse #-}
--- @
-data NoFuse = NoFuse
+-- A type listed more than once, or an empty 'AddFuse' or 'IgnoreFuse' list,
+-- is a compile error.
+data ModifyFuse
+    = AddFuse [Name]
+    -- ^ The listed types behave as if they were annotated with 'Fuse'.
+    | IgnoreFuse [Name]
+    -- ^ The listed types behave as if they were not annotated with 'Fuse'.
+    | FuseOnly [Name]
+    -- ^ The listed types behave as if they were annotated with 'Fuse', and
+    -- all other types behave as if they were not.
     deriving (Eq, Data)
 
 -- NOTE: Unboxed types are ignored by these inspection annotations by default.
