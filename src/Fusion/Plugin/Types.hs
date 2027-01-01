@@ -11,9 +11,14 @@
 
 module Fusion.Plugin.Types
   (
-  -- * Annotations
-  -- | This module contains annotations to be used with the GHC @ANN@ pragma on
-  -- a type or a binding.
+  -- * Annotations for Types
+  -- | These annotations are used with the GHC @ANN type@ pragma on a data
+  -- type.
+    Fuse(..)
+
+  -- * Annotations for Bindings
+  -- | These annotations are used with the GHC @ANN@ pragma on a top level
+  -- binding.
   --
   -- Type references are Template Haskell 'Name's (e.g. @''Step@), not plain
   -- strings, to allow compile time checking of the names.
@@ -25,8 +30,8 @@ module Fusion.Plugin.Types
   -- both positions at once.
 
   -- ** Fusion Annotations
-  -- | Annotations to force inlining for fusion.
-    Fuse(..)
+  -- | An annotation to change which types drive the forced inlining for
+  -- fusion within a binding.
   , ModifyFuse(..)
 
   -- ** Inspection Annotations
@@ -39,15 +44,15 @@ module Fusion.Plugin.Types
   -- even for a type in a @Forbid...@ list.
   , InspectPatternMatches(..)
   , InspectConstructions(..)
+  , InspectTypeClasses(..)
 
   -- *** Function Names in Permit Lists
   -- $permitFunctions
 
-  , InspectTypeClasses(..)
-
   -- *** Hits that Do Not Have a Runtime Cost
   -- $zeroCost
 
+  -- *** Core Size
   , MaxCoreSize(..)
 
   -- ** Debugging Annotations
