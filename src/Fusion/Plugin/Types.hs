@@ -33,8 +33,9 @@ module Fusion.Plugin.Types
   -- * Verifying Fusion inside Bindings
   -- | Annotations to find fusion violations. Two rules hold regardless of
   -- the other conditions: a type listed in a @Forbid...@ annotation is
-  -- always forbidden, and a type listed in a @Permit...@ annotation is
-  -- always allowed. However, the pattern matches on the arguments of the
+  -- always forbidden, except at the calls that a 'PermitCalls' annotation
+  -- permits, and a type listed in a @Permit...@ annotation is always
+  -- allowed. However, the pattern matches on the arguments of the
   -- annotated function and the constructions of its result are not
   -- reported unless the @inspect-boundaries@ plugin option is specified,
   -- even for a type in a @Forbid...@ list.
@@ -227,17 +228,14 @@ data InspectConstructions
 -- matches on its boxed result. A function name in the list is useful when it
 -- is known that, for some reason, the compiler does not inline or fuse the
 -- calls to that function. The annotation permits the constructions passed to
--- the function and the matches on its result. It applies to the
--- @PermitPatternMatches@ and @PermitConstructions@ annotations of the binding,
--- including the empty lists that a binding without them has (see
--- 'CheckFusion'). The body of a listed function of the current module is not
--- inspected as a part of the binding. A @Forbid...@ list reports its types at
--- the calls too, so the annotation does not change what it reports. Other
--- occurrences of the same types in the binding are still reported. A type
--- annotated with 'Fuse' is still reported at a permitted call. The report
--- lists the occurrences at the calls to each function separately, and a
--- function without any occurrence at its calls is reported as a redundant
--- entry.
+-- the function and the matches on its result. It also permits the types of a
+-- @Forbid...@ list at the calls, but not the type class dictionaries passed to
+-- the function. The body of a listed function of the current module is not
+-- inspected as a part of the binding. Other occurrences of the same types in
+-- the binding are still reported. A type annotated with 'Fuse' is still
+-- reported at a permitted call. The report lists the occurrences at the calls
+-- to each function separately, and a function without any occurrence at its
+-- calls is reported as a redundant entry.
 --
 -- The list can contain only top-level and imported functions. A data
 -- constructor name, a type name or an empty list is a compile error.
