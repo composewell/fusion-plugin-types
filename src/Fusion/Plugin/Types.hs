@@ -122,11 +122,10 @@ data ModifyFuse
 -- types /pattern-matched/ (scrutinized, i.e. deconstructed in a @case@) in
 -- that binding.
 --
--- The list names types, with a double quote, such as @''Int@. The
--- functions whose calls are permitted are listed in a 'PermitCalls'
--- annotation. A type name matches the occurrences of its type constructor.
--- For example, @''Int@ matches the boxed @Int@s, even though the report may
--- show them by their data constructor @I#@. A data family matches the
+-- The list contains types, written with two single quotes, such as
+-- @''Int@. A type name matches the occurrences of its type constructor. For
+-- example, @''Int@ matches the boxed @Int@s, even though the report may show
+-- them by their data constructor @I#@. A data family matches the
 -- constructors of all of its instances.
 --
 -- A name that would not match anything is a compile error:
@@ -246,7 +245,7 @@ newtype PermitCalls = PermitCalls [Name]
 -- as a dictionary argument; a class that makes it to the Core is usually a
 -- symptom of a dictionary that failed to specialize.
 --
--- The names must be /class/ names (double quote, e.g. @''Num@). A data
+-- The names must be /class/ names (two single quotes, e.g. @''Num@). A data
 -- constructor name, a function name or a type that is not a class is a
 -- compile error.
 --
