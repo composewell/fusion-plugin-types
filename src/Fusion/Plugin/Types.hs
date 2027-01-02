@@ -38,6 +38,7 @@ module Fusion.Plugin.Types
   -- annotated function and the constructions of its result are not
   -- reported unless the @inspect-boundaries@ plugin option is specified,
   -- even for a type in a @Forbid...@ list.
+  , CheckFusion(..)
   , InspectPatternMatches(..)
   , InspectConstructions(..)
   , PermitCalls(..)
@@ -116,6 +117,25 @@ data ModifyFuse
 -- which is usually sufficient. For per-binding control, see the idea of an
 -- InspectOptions annotation in design/inspection-annotations.md of the
 -- fusion-plugin repository.
+
+-- | A GHC annotation attached to a specific top level binding (via an @ANN@
+-- pragma on the binding) that enables the fusion check for the binding:
+--
+-- @
+-- {-\# ANN function0 CheckFusion #-}
+-- @
+--
+-- The check reports the types that are pattern matched or constructed in the
+-- binding, and the type class dictionaries that it uses. The annotations
+-- 'InspectPatternMatches', 'InspectConstructions', 'InspectTypeClasses' and
+-- 'PermitCalls' enable the check implicitly, without a 'CheckFusion'
+-- annotation. A binding with any of these annotations is checked for all
+-- three kinds of occurrences. A kind without an annotation on the binding
+-- has an empty @Permit...@ list, so that all of its occurrences are
+-- reported. So 'CheckFusion' is needed only for a binding that does not
+-- permit anything. It is allowed together with the other annotations.
+data CheckFusion = CheckFusion
+    deriving (Eq, Data)
 
 -- | A GHC annotation attached to a specific top level binding (via an @ANN@
 -- pragma on the binding, not on a type) that requests a fusion report for the
@@ -203,20 +223,24 @@ data InspectConstructions
 -- {-\# ANN function4 (PermitCalls ['hGetBuf]) #-}
 -- @
 --
--- A call to a function that is not inlined boxes its arguments, and the
--- caller matches on its boxed result. A function name in the list is useful
--- when it is known that, for some reason, the compiler does not inline or
--- fuse the calls to that function. The annotation permits the constructions
--- passed to the function and the matches on its result. It applies to the
--- @PermitPatternMatches@ and @PermitConstructions@ annotations of the
--- binding, and the binding must have at least one of them. Other occurrences
--- of the same types in the binding are still reported. A type annotated with
--- 'Fuse' is still reported at a permitted call. The report lists the
--- occurrences at the calls to each function separately, and a function
--- without any occurrence at its calls is reported as a redundant entry.
+-- A call to a function that is not inlined boxes its arguments, and the caller
+-- matches on its boxed result. A function name in the list is useful when it
+-- is known that, for some reason, the compiler does not inline or fuse the
+-- calls to that function. The annotation permits the constructions passed to
+-- the function and the matches on its result. It applies to the
+-- @PermitPatternMatches@ and @PermitConstructions@ annotations of the binding,
+-- including the empty lists that a binding without them has (see
+-- 'CheckFusion'). The body of a listed function of the current module is not
+-- inspected as a part of the binding. A @Forbid...@ list reports its types at
+-- the calls too, so the annotation does not change what it reports. Other
+-- occurrences of the same types in the binding are still reported. A type
+-- annotated with 'Fuse' is still reported at a permitted call. The report
+-- lists the occurrences at the calls to each function separately, and a
+-- function without any occurrence at its calls is reported as a redundant
+-- entry.
 --
--- Only top-level and imported functions can be named. A data constructor
--- name, a type name or an empty list is a compile error.
+-- The list can contain only top-level and imported functions. A data
+-- constructor name, a type name or an empty list is a compile error.
 newtype PermitCalls = PermitCalls [Name]
     deriving (Eq, Data)
 

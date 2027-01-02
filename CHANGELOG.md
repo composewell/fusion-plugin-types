@@ -7,6 +7,10 @@ Fusion annotations:
   (`FuseOnly`).
 
 Type Inspection annotations:
+* Add `CheckFusion` annotation for requesting a fusion report for a
+  binding. A binding with any inspection annotation is checked for the
+  pattern matches, the constructions and the type classes, and a kind
+  without an annotation reports all its occurrences.
 * Add `InspectPatternMatches` and `InspectAllocations` annotations for
   inspecting types pattern-matched (scrutinized) and allocated (constructed)
   within a binding.
